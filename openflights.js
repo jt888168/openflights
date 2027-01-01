@@ -37,6 +37,9 @@ var logged_in = false,
 var input_srcmarker, input_dstmarker, input_line, input_toggle, input_al_toggle;
 var changed = false,
   majorEdit = false;
+// The new flight being sent to the server, as its request body, and when
+var addInFlight = null,
+  addSentAt = 0;
 // Airport and airline fields, by input ID: the text the program last put in
 // each, and whether the user has typed in it since. See isTypedOver().
 var pickedText = {},
@@ -1108,6 +1111,9 @@ function xmlhttpPost(strURL, id, param) {
     if (xmlHttpReq.readyState != 4) {
       return;
     }
+    if (strURL == URL_SUBMIT && query === addInFlight) {
+      addInFlight = null;
+    }
     // TODO: Localised response? But also, probably just "Not logged in, aborting" based on usages
     if (xmlHttpReq.responseText.substring(0, 13) == "Not logged in") {
       logout(xmlHttpReq.responseText);
@@ -1543,6 +1549,16 @@ function xmlhttpPost(strURL, id, param) {
         $("multiinput_status").innerHTML = "<b>Saving...</b>";
       } else {
         $("input_status").innerHTML = "<b>Saving...</b>";
+      }
+      // A double click on Add would add the flight twice: ignore the same new
+      // flight while it is still on its way to the server. A later click is
+      // the user trying again, as the first may never be answered.
+      if (param == "ADD") {
+        if (query === addInFlight && Date.now() - addSentAt < 2000) {
+          return;
+        }
+        addInFlight = query;
+        addSentAt = Date.now();
       }
       break;
 
